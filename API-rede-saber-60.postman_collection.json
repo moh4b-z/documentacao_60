@@ -1,0 +1,2089 @@
+{
+  "info": {
+    "_postman_id": "15289b61-061d-4405-8fcd-a29559443ca1",
+    "name": "API-rede-saber-60",
+    "description": "Collection da API Flask registrada em `MainRoutes.py`, no prefixo `/v1`.\n\n**Variável do começo da URL**\n\n`baseUrl` é o único pedaço que muda entre máquinas.\n\n- Local: `http://localhost:5000/v1` (ambiente `localhost`, já selecionável).\n- Nuvem: edite o ambiente `nuvem` e troque `baseUrl` pela URL publicada, sem barra no final. O restante dos caminhos continua igual.\n\nA collection também traz `baseUrl` como variável própria, com o valor local. Se um ambiente estiver ativo, o valor do ambiente prevalece.\n\n**Como a execução anda**\n\nRode a collection inteira, de cima para baixo. Cada criação grava o id numa variável (`id_tipo_usuario`, `id_endereco`, `id_instituicao`, `id_crianca`, `id_idoso`, `id_usuario_instituicao`, `id_encontro`, `id_encontro_cuidador`). As rotas seguintes usam essas variáveis. A pasta Exclusões apaga somente o que esta collection criou.\n\nCada request tem o título da operação, a descrição de como chamar e do JSON de resposta, e um teste que confere o status e a mensagem.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "33345876"
+  },
+  "item": [
+    {
+      "name": "Tipos de usuário",
+      "item": [
+        {
+          "name": "Criar tipo de usuário",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const corpo = pm.response.json();",
+                  "if (pm.response.code === 201 && corpo.tipo_usuario) {",
+                  "    pm.collectionVariables.set('id_tipo_usuario', String(corpo.tipo_usuario.id_tipo_usuario));",
+                  "}",
+                  "pm.test('Cria o registro e devolve 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "    pm.expect(corpo.message).to.eql('Item criado com sucesso.');",
+                  "    pm.expect(corpo.status_code).to.eql(201);",
+                  "    pm.expect(String(corpo.tipo_usuario.id_tipo_usuario)).to.match(/^[1-9][0-9]*$/);",
+                  "    pm.expect(corpo.tipo_usuario.nome).to.eql('Tipo de teste');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Tipo de teste\"\n}\n",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/tipos-usuario",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tipos-usuario"
+              ]
+            },
+            "description": "Cria um tipo de usuário. O nome é obrigatório.\n\n**Como chamar**\n\n`POST {{baseUrl}}/tipos-usuario`\n\n**Corpo JSON**\n\n```json\n{\n  \"nome\": \"Tipo de teste\"\n}\n```\n\n**Resultado**\n\n```json\n{\n  \"status\": 201,\n  \"status_code\": 201,\n  \"message\": \"Item criado com sucesso.\"\n}\n```\nO objeto criado vem junto, no campo indicado em cada rota. O id é numérico em texto, gerado pela API.\n\nO campo extra é `tipo_usuario`. O teste grava o id na variável `id_tipo_usuario`.\n\nSem o cabeçalho `Content-Type: application/json`, a API responde 415. Com campo obrigatório vazio ou ausente, responde 400."
+          },
+          "response": []
+        },
+        {
+          "name": "Listar tipos de usuário",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const corpo = pm.response.json();",
+                  "pm.test('Lista os registros com 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(corpo.message).to.eql('Requisição bem-sucedida.');",
+                  "    pm.expect(corpo.status_code).to.eql(200);",
+                  "    pm.expect(corpo.tipos_usuario).to.be.an('array').that.is.not.empty;",
+                  "    const ids = corpo.tipos_usuario.map(function (item) { return String(item.id_tipo_usuario); });",
+                  "    pm.expect(ids).to.include(String(pm.collectionVariables.get('id_tipo_usuario')));",
+                  "    const crianca = corpo.tipos_usuario.find(function (item) { return item.nome === 'crianca'; });",
+                  "    const idoso = corpo.tipos_usuario.find(function (item) { return item.nome === 'idoso'; });",
+                  "    pm.collectionVariables.set('id_tipo_crianca', String(crianca.id_tipo_usuario));",
+                  "    pm.collectionVariables.set('id_tipo_idoso', String(idoso.id_tipo_usuario));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tipos-usuario",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tipos-usuario"
+              ]
+            },
+            "description": "Devolve todos os tipos de usuário, inclusive os que já estavam na base.\n\n**Como chamar**\n\n`GET {{baseUrl}}/tipos-usuario`\n\n**Resultado**\n\n```json\n{\n  \"status\": 200,\n  \"status_code\": 200,\n  \"message\": \"Requisição bem-sucedida.\",\n  \"tipos_usuario\": [\n    { \"id_tipo_usuario\": \"1\", \"nome\": \"crianca\" }\n  ]\n}\n```\n\nSe a tabela não tiver nenhum registro, a listagem responde 404:\n\n```json\n{\n  \"status\": 404,\n  \"status_code\": 404,\n  \"message\": \"Nenhum item encontrado.\"\n}\n```"
+          },
+          "response": []
+        },
+        {
+          "name": "Atualizar tipo de usuário",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const corpo = pm.response.json();",
+                  "pm.test('Atualiza o registro e devolve 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(corpo.message).to.eql('Item atualizado com sucesso.');",
+                  "    pm.expect(corpo.status_code).to.eql(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Tipo de teste atualizado\"\n}\n",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/tipos-usuario/{{id_tipo_usuario}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tipos-usuario",
+                "{{id_tipo_usuario}}"
+              ]
+            },
+            "description": "Substitui o tipo criado nesta collection. O id vai na URL, não no corpo.\n\n**Como chamar**\n\n`PUT {{baseUrl}}/tipos-usuario/{{id_tipo_usuario}}`\n\n**Corpo JSON**\n\n```json\n{\n  \"nome\": \"Tipo de teste atualizado\"\n}\n```\n\n**Resultado**\n\n```json\n{\n  \"status\": 200,\n  \"status_code\": 200,\n  \"message\": \"Item atualizado com sucesso.\"\n}\n```\nO PUT substitui o registro inteiro. Envie de novo todos os campos que devem permanecer.\n\nId inexistente responde 404. Id que não seja um inteiro positivo responde 400."
+          },
+          "response": []
+        },
+        {
+          "name": "Buscar tipo de usuário",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const corpo = pm.response.json();",
+                  "pm.test('Devolve o registro pedido', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(corpo.message).to.eql('Requisição bem-sucedida.');",
+                  "    pm.expect(corpo.status_code).to.eql(200);",
+                  "    pm.expect(String(corpo.tipo_usuario.id_tipo_usuario)).to.eql(String(pm.collectionVariables.get('id_tipo_usuario')));",
+                  "    pm.expect(corpo.tipo_usuario.nome).to.eql('Tipo de teste atualizado');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tipos-usuario/{{id_tipo_usuario}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tipos-usuario",
+                "{{id_tipo_usuario}}"
+              ]
+            },
+            "description": "Busca um tipo pelo id. Nesta ordem, a resposta já traz o nome atualizado.\n\n**Como chamar**\n\n`GET {{baseUrl}}/tipos-usuario/{{id_tipo_usuario}}`\n\n**Resultado**\n\n```json\n{\n  \"status\": 200,\n  \"status_code\": 200,\n  \"message\": \"Requisição bem-sucedida.\",\n  \"tipo_usuario\": {\n    \"id_tipo_usuario\": \"4\",\n    \"nome\": \"Tipo de teste atualizado\"\n  }\n}\n```\n\nId inexistente responde 404."
+          },
+          "response": []
+        }
+      ],
+      "description": "Rotas de `/tipos-usuario`. A exclusão fica na pasta Exclusões e roda por último."
+    },
+    {
+      "name": "Endereços",
+      "item": [
+        {
+          "name": "Criar endereço",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const corpo = pm.response.json();",
+                  "if (pm.response.code === 201 && corpo.endereco) {",
+                  "    pm.collectionVariables.set('id_endereco', String(corpo.endereco.id_endereco));",
+                  "}",
+                  "pm.test('Cria o registro e devolve 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "    pm.expect(corpo.message).to.eql('Item criado com sucesso.');",
+                  "    pm.expect(corpo.status_code).to.eql(201);",
+                  "    pm.expect(String(corpo.endereco.id_endereco)).to.match(/^[1-9][0-9]*$/);",
+                  "    pm.expect(corpo.endereco.cep).to.eql('01310100');",
+                  "    pm.expect(corpo.endereco.cidade).to.eql('São Paulo');",
+                  "    pm.expect(corpo.endereco.rua).to.eql('Avenida Paulista');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cep\": \"01310100\",\n  \"cidade\": \"São Paulo\",\n  \"bairro\": \"Bela Vista\",\n  \"rua\": \"Avenida Paulista\",\n  \"estado\": \"Piauí\"\n}\n",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/enderecos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "enderecos"
+              ]
+            },
+            "description": "Cria um endereço. O teste grava o id em `id_endereco`, usado por instituição e usuário.\n\n**Como chamar**\n\n`POST {{baseUrl}}/enderecos`\n\n**Corpo JSON**\n\n```json\n{\n  \"cep\": \"01310100\",\n  \"cidade\": \"São Paulo\",\n  \"bairro\": \"Bela Vista\",\n  \"rua\": \"Avenida Paulista\",\n  \"estado\": \"Piauí\"\n}\n```\n\n`estado` não entra no registro. Se não for um dos seis estados atendidos, a API responde 400 com a mensagem \"O estado informado não é atendido.\"\n\n**Resultado**\n\n```json\n{\n  \"status\": 201,\n  \"status_code\": 201,\n  \"message\": \"Item criado com sucesso.\"\n}\n```\nO objeto criado vem junto, no campo indicado em cada rota. O id é numérico em texto, gerado pela API.\n\nO campo extra é `endereco`.\n\nSem o cabeçalho `Content-Type: application/json`, a API responde 415. Com campo obrigatório vazio ou ausente, responde 400."
+          },
+          "response": []
+        },
+        {
+          "name": "Listar endereços",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const corpo = pm.response.json();",
+                  "pm.test('Lista os registros com 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(corpo.message).to.eql('Requisição bem-sucedida.');",
+                  "    pm.expect(corpo.status_code).to.eql(200);",
+                  "    pm.expect(corpo.enderecos).to.be.an('array').that.is.not.empty;",
+                  "    const ids = corpo.enderecos.map(function (item) { return String(item.id_endereco); });",
+                  "    pm.expect(ids).to.include(String(pm.collectionVariables.get('id_endereco')));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/enderecos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "enderecos"
+              ]
+            },
+            "description": "Devolve os endereços gravados.\n\n**Como chamar**\n\n`GET {{baseUrl}}/enderecos`\n\n**Resultado**\n\n```json\n{\n  \"status\": 200,\n  \"status_code\": 200,\n  \"message\": \"Requisição bem-sucedida.\",\n  \"enderecos\": [\n    {\n      \"id_endereco\": \"1\",\n      \"cep\": \"01310100\",\n      \"cidade\": \"São Paulo\",\n      \"bairro\": \"Bela Vista\",\n      \"rua\": \"Avenida Paulista\"\n    }\n  ]\n}\n```\n\nSe a tabela não tiver nenhum registro, a listagem responde 404:\n\n```json\n{\n  \"status\": 404,\n  \"status_code\": 404,\n  \"message\": \"Nenhum item encontrado.\"\n}\n```"
+          },
+          "response": []
+        },
+        {
+          "name": "Atualizar endereço",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const corpo = pm.response.json();",
+                  "pm.test('Atualiza o registro e devolve 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(corpo.message).to.eql('Item atualizado com sucesso.');",
+                  "    pm.expect(corpo.status_code).to.eql(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cep\": \"01310100\",\n  \"cidade\": \"São Paulo\",\n  \"bairro\": \"Bela Vista\",\n  \"rua\": \"Avenida Paulista, 1000\",\n  \"estado\": \"Piauí\"\n}\n",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/enderecos/{{id_endereco}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "enderecos",
+                "{{id_endereco}}"
+              ]
+            },
+            "description": "Substitui o endereço de teste. Reenvie cep, cidade, bairro e rua.\n\n**Como chamar**\n\n`PUT {{baseUrl}}/enderecos/{{id_endereco}}`\n\n**Corpo JSON**\n\n```json\n{\n  \"cep\": \"01310100\",\n  \"cidade\": \"São Paulo\",\n  \"bairro\": \"Bela Vista\",\n  \"rua\": \"Avenida Paulista, 1000\",\n  \"estado\": \"Piauí\"\n}\n```\n\nReenvie `estado`. A mesma regra da criação vale aqui.\n\n**Resultado**\n\n```json\n{\n  \"status\": 200,\n  \"status_code\": 200,\n  \"message\": \"Item atualizado com sucesso.\"\n}\n```\nO PUT substitui o registro inteiro. Envie de novo todos os campos que devem permanecer."
+          },
+          "response": []
+        },
+        {
+          "name": "Buscar endereço",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const corpo = pm.response.json();",
+                  "pm.test('Devolve o registro pedido', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(corpo.message).to.eql('Requisição bem-sucedida.');",
+                  "    pm.expect(corpo.status_code).to.eql(200);",
+                  "    pm.expect(String(corpo.endereco.id_endereco)).to.eql(String(pm.collectionVariables.get('id_endereco')));",
+                  "    pm.expect(corpo.endereco.rua).to.eql('Avenida Paulista, 1000');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/enderecos/{{id_endereco}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "enderecos",
+                "{{id_endereco}}"
+              ]
+            },
+            "description": "Busca o endereço pelo id. A rua esperada é a da atualização.\n\n**Como chamar**\n\n`GET {{baseUrl}}/enderecos/{{id_endereco}}`\n\n**Resultado**\n\n```json\n{\n  \"status\": 200,\n  \"status_code\": 200,\n  \"message\": \"Requisição bem-sucedida.\",\n  \"endereco\": {\n    \"id_endereco\": \"1\",\n    \"cep\": \"01310100\",\n    \"cidade\": \"São Paulo\",\n    \"bairro\": \"Bela Vista\",\n    \"rua\": \"Avenida Paulista, 1000\"\n  }\n}\n```"
+          },
+          "response": []
+        }
+      ],
+      "description": "Rotas de `/enderecos`. Obrigatórios: cep, cidade e rua. Bairro é opcional e entra no registro. O campo estado só é conferido: precisa ser Alagoas, Paraíba, Pernambuco, Piauí, Rio Grande do Sul ou Sergipe. Outro valor responde 400 e o estado não é gravado."
+    },
+    {
+      "name": "Instituições",
+      "item": [
+        {
+          "name": "Criar instituição",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const corpo = pm.response.json();",
+                  "if (pm.response.code === 201 && corpo.instituicao) {",
+                  "    pm.collectionVariables.set('id_instituicao', String(corpo.instituicao.id_instituicao));",
+                  "}",
+                  "pm.test('Cria o registro e devolve 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "    pm.expect(corpo.message).to.eql('Item criado com sucesso.');",
+                  "    pm.expect(corpo.status_code).to.eql(201);",
+                  "    pm.expect(String(corpo.instituicao.id_instituicao)).to.match(/^[1-9][0-9]*$/);",
+                  "    pm.expect(corpo.instituicao.nome).to.eql('Escola de teste');",
+                  "    pm.expect(corpo.instituicao.email).to.eql('escola@teste.local');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Escola de teste\",\n  \"email\": \"escola@teste.local\",\n  \"senha\": \"senha1234\",\n  \"telefone\": \"1133334444\",\n  \"id_endereco\": {{id_endereco}}\n}\n",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/instituicoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "instituicoes"
+              ]
+            },
+            "description": "Cria a instituição de teste ligada ao endereço recém-criado.\n\n**Como chamar**\n\n`POST {{baseUrl}}/instituicoes`\n\n**Corpo JSON**\n\n```json\n{\n  \"nome\": \"Escola de teste\",\n  \"email\": \"escola@teste.local\",\n  \"senha\": \"senha1234\",\n  \"telefone\": \"1133334444\",\n  \"id_endereco\": {{id_endereco}}\n}\n```\n\n**Resultado**\n\n```json\n{\n  \"status\": 201,\n  \"status_code\": 201,\n  \"message\": \"Item criado com sucesso.\"\n}\n```\nO objeto criado vem junto, no campo indicado em cada rota. O id é numérico em texto, gerado pela API.\n\nO campo extra é `instituicao`. O id fica em `id_instituicao`.\n\nSem o cabeçalho `Content-Type: application/json`, a API responde 415. Com campo obrigatório vazio ou ausente, responde 400."
+          },
+          "response": []
+        },
+        {
+          "name": "Listar instituições",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const corpo = pm.response.json();",
+                  "pm.test('Lista os registros com 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(corpo.message).to.eql('Requisição bem-sucedida.');",
+                  "    pm.expect(corpo.status_code).to.eql(200);",
+                  "    pm.expect(corpo.instituicoes).to.be.an('array').that.is.not.empty;",
+                  "    const ids = corpo.instituicoes.map(function (item) { return String(item.id_instituicao); });",
+                  "    pm.expect(ids).to.include(String(pm.collectionVariables.get('id_instituicao')));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/instituicoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "instituicoes"
+              ]
+            },
+            "description": "Devolve as instituições gravadas.\n\n**Como chamar**\n\n`GET {{baseUrl}}/instituicoes`\n\n**Resultado**\n\n```json\n{\n  \"status\": 200,\n  \"status_code\": 200,\n  \"message\": \"Requisição bem-sucedida.\",\n  \"instituicoes\": [\n    {\n      \"id_instituicao\": \"1\",\n      \"nome\": \"Escola de teste\",\n      \"email\": \"escola@teste.local\",\n      \"senha\": \"senha1234\",\n      \"telefone\": \"1133334444\",\n      \"id_endereco\": \"1\"\n    }\n  ]\n}\n```\n\nSe a tabela não tiver nenhum registro, a listagem responde 404:\n\n```json\n{\n  \"status\": 404,\n  \"status_code\": 404,\n  \"message\": \"Nenhum item encontrado.\"\n}\n```"
+          },
+          "response": []
+        },
+        {
+          "name": "Atualizar instituição",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const corpo = pm.response.json();",
+                  "pm.test('Atualiza o registro e devolve 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(corpo.message).to.eql('Item atualizado com sucesso.');",
+                  "    pm.expect(corpo.status_code).to.eql(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Escola de teste atualizada\",\n  \"email\": \"escola@teste.local\",\n  \"senha\": \"senha1234\",\n  \"telefone\": \"1133334444\",\n  \"id_endereco\": {{id_endereco}}\n}\n",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/instituicoes/{{id_instituicao}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "instituicoes",
+                "{{id_instituicao}}"
+              ]
+            },
+            "description": "Substitui a instituição. A senha precisa ser enviada de novo, senão o campo fica vazio.\n\n**Como chamar**\n\n`PUT {{baseUrl}}/instituicoes/{{id_instituicao}}`\n\n**Corpo JSON**\n\n```json\n{\n  \"nome\": \"Escola de teste atualizada\",\n  \"email\": \"escola@teste.local\",\n  \"senha\": \"senha1234\",\n  \"telefone\": \"1133334444\",\n  \"id_endereco\": {{id_endereco}}\n}\n```\n\n**Resultado**\n\n```json\n{\n  \"status\": 200,\n  \"status_code\": 200,\n  \"message\": \"Item atualizado com sucesso.\"\n}\n```\nO PUT substitui o registro inteiro. Envie de novo todos os campos que devem permanecer."
+          },
+          "response": []
+        },
+        {
+          "name": "Buscar instituição",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const corpo = pm.response.json();",
+                  "pm.test('Devolve o registro pedido', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(corpo.message).to.eql('Requisição bem-sucedida.');",
+                  "    pm.expect(corpo.status_code).to.eql(200);",
+                  "    pm.expect(String(corpo.instituicao.id_instituicao)).to.eql(String(pm.collectionVariables.get('id_instituicao')));",
+                  "    pm.expect(corpo.instituicao.nome).to.eql('Escola de teste atualizada');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/instituicoes/{{id_instituicao}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "instituicoes",
+                "{{id_instituicao}}"
+              ]
+            },
+            "description": "Busca a instituição pelo id e confere o nome novo.\n\n**Como chamar**\n\n`GET {{baseUrl}}/instituicoes/{{id_instituicao}}`\n\n**Resultado**\n\n```json\n{\n  \"status\": 200,\n  \"status_code\": 200,\n  \"message\": \"Requisição bem-sucedida.\",\n  \"instituicao\": {\n    \"id_instituicao\": \"1\",\n    \"nome\": \"Escola de teste atualizada\",\n    \"email\": \"escola@teste.local\",\n    \"senha\": \"senha1234\",\n    \"telefone\": \"1133334444\",\n    \"id_endereco\": \"1\"\n  }\n}\n```"
+          },
+          "response": []
+        }
+      ],
+      "description": "Rotas de `/instituicoes`. Obrigatórios: nome, email, senha e telefone. `id_endereco` é opcional."
+    },
+    {
+      "name": "Usuários",
+      "item": [
+        {
+          "name": "Criar usuário criança",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function digito(base, pesoInicial) {",
+                  "    let soma = 0;",
+                  "    for (let i = 0; i < base.length; i++) {",
+                  "        soma += Number(base[i]) * (pesoInicial - i);",
+                  "    }",
+                  "    const resto = soma % 11;",
+                  "    return resto < 2 ? \"0\" : String(11 - resto);",
+                  "}",
+                  "function gerarCpf() {",
+                  "    let base = '';",
+                  "    do {",
+                  "        base = '';",
+                  "        for (let i = 0; i < 9; i++) {",
+                  "            base += String(Math.floor(Math.random() * 9) + 1);",
+                  "        }",
+                  "    } while (base.split('').every(function (n) { return n === base[0]; }));",
+                  "    const d1 = digito(base, 10);",
+                  "    const d2 = digito(base + d1, 11);",
+                  "    return base + d1 + d2;",
+                  "}",
+                  "pm.collectionVariables.set('cpf_crianca', gerarCpf());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const corpo = pm.response.json();",
+                  "if (pm.response.code === 201 && corpo.usuario) {",
+                  "    pm.collectionVariables.set('id_crianca', String(corpo.usuario.id_usuario));",
+                  "}",
+                  "pm.test('Cria o registro e devolve 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "    pm.expect(corpo.message).to.eql('Item criado com sucesso.');",
+                  "    pm.expect(corpo.status_code).to.eql(201);",
+                  "    pm.expect(String(corpo.usuario.id_usuario)).to.match(/^[1-9][0-9]*$/);",
+                  "    pm.expect(corpo.usuario.nome).to.eql('Criança de teste');",
+                  "    pm.expect(corpo.usuario.cpf).to.eql(pm.collectionVariables.get('cpf_crianca'));",
+                  "    pm.expect(corpo.usuario.cpf).to.have.lengthOf(11);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Criança de teste\",\n  \"email\": \"crianca@teste.local\",\n  \"senha\": \"senha1234\",\n  \"telefone\": \"11911112222\",\n  \"id_tipo_usuario\": {{id_tipo_crianca}},\n  \"cpf\": \"{{cpf_crianca}}\",\n  \"data_nascimento\": \"2016-05-20\",\n  \"genero\": \"feminino\",\n  \"id_endereco\": {{id_endereco}}\n}\n",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/usuarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "usuarios"
+              ]
+            },
+            "description": "Cria o usuário que será a criança do encontro. O CPF é gerado na pré-requisição e guardado em `cpf_crianca`.\n\n**Como chamar**\n\n`POST {{baseUrl}}/usuarios`\n\n**Corpo JSON**\n\n```json\n{\n  \"nome\": \"Criança de teste\",\n  \"email\": \"crianca@teste.local\",\n  \"senha\": \"senha1234\",\n  \"telefone\": \"11911112222\",\n  \"id_tipo_usuario\": {{id_tipo_crianca}},\n  \"cpf\": \"{{cpf_crianca}}\",\n  \"data_nascimento\": \"2016-05-20\",\n  \"genero\": \"feminino\",\n  \"id_endereco\": {{id_endereco}}\n}\n```\n\n**Resultado**\n\n```json\n{\n  \"status\": 201,\n  \"status_code\": 201,\n  \"message\": \"Item criado com sucesso.\"\n}\n```\nO objeto criado vem junto, no campo indicado em cada rota. O id é numérico em texto, gerado pela API.\n\nO campo extra é `usuario`. O id fica em `id_crianca`.\n\nSem o cabeçalho `Content-Type: application/json`, a API responde 415. Com campo obrigatório vazio ou ausente, responde 400. CPF inválido responde 400 com a mensagem \"CPF inválido.\" CPF já usado responde 409."
+          },
+          "response": []
+        },
+        {
+          "name": "Criar usuário idoso",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function digito(base, pesoInicial) {",
+                  "    let soma = 0;",
+                  "    for (let i = 0; i < base.length; i++) {",
+                  "        soma += Number(base[i]) * (pesoInicial - i);",
+                  "    }",
+                  "    const resto = soma % 11;",
+                  "    return resto < 2 ? \"0\" : String(11 - resto);",
+                  "}",
+                  "function gerarCpf() {",
+                  "    let base = '';",
+                  "    do {",
+                  "        base = '';",
+                  "        for (let i = 0; i < 9; i++) {",
+                  "            base += String(Math.floor(Math.random() * 9) + 1);",
+                  "        }",
+                  "    } while (base.split('').every(function (n) { return n === base[0]; }));",
+                  "    const d1 = digito(base, 10);",
+                  "    const d2 = digito(base + d1, 11);",
+                  "    return base + d1 + d2;",
+                  "}",
+                  "pm.collectionVariables.set('cpf_idoso', gerarCpf());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const corpo = pm.response.json();",
+                  "if (pm.response.code === 201 && corpo.usuario) {",
+                  "    pm.collectionVariables.set('id_idoso', String(corpo.usuario.id_usuario));",
+                  "}",
+                  "pm.test('Cria o registro e devolve 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "    pm.expect(corpo.message).to.eql('Item criado com sucesso.');",
+                  "    pm.expect(corpo.status_code).to.eql(201);",
+                  "    pm.expect(String(corpo.usuario.id_usuario)).to.match(/^[1-9][0-9]*$/);",
+                  "    pm.expect(corpo.usuario.nome).to.eql('Idoso de teste');",
+                  "    pm.expect(corpo.usuario.cpf).to.eql(pm.collectionVariables.get('cpf_idoso'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Idoso de teste\",\n  \"email\": \"idoso@teste.local\",\n  \"senha\": \"senha1234\",\n  \"telefone\": \"11933334444\",\n  \"id_tipo_usuario\": {{id_tipo_idoso}},\n  \"cpf\": \"{{cpf_idoso}}\",\n  \"data_nascimento\": \"1950-01-15\",\n  \"genero\": \"masculino\",\n  \"id_endereco\": {{id_endereco}}\n}\n",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/usuarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "usuarios"
+              ]
+            },
+            "description": "Cria o usuário que será o idoso do encontro e também o cuidador vinculado. O CPF fica em `cpf_idoso`.\n\n**Como chamar**\n\n`POST {{baseUrl}}/usuarios`\n\n**Corpo JSON**\n\n```json\n{\n  \"nome\": \"Idoso de teste\",\n  \"email\": \"idoso@teste.local\",\n  \"senha\": \"senha1234\",\n  \"telefone\": \"11933334444\",\n  \"id_tipo_usuario\": {{id_tipo_idoso}},\n  \"cpf\": \"{{cpf_idoso}}\",\n  \"data_nascimento\": \"1950-01-15\",\n  \"genero\": \"masculino\",\n  \"id_endereco\": {{id_endereco}}\n}\n```\n\n**Resultado**\n\n```json\n{\n  \"status\": 201,\n  \"status_code\": 201,\n  \"message\": \"Item criado com sucesso.\"\n}\n```\nO objeto criado vem junto, no campo indicado em cada rota. O id é numérico em texto, gerado pela API.\n\nO id fica em `id_idoso`.\n\nÉ a mesma rota do usuário criança, com outro corpo."
+          },
+          "response": []
+        },
+        {
+          "name": "Listar usuários",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const corpo = pm.response.json();",
+                  "pm.test('Lista os registros com 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(corpo.message).to.eql('Requisição bem-sucedida.');",
+                  "    pm.expect(corpo.status_code).to.eql(200);",
+                  "    pm.expect(corpo.usuarios).to.be.an('array').that.is.not.empty;",
+                  "    const ids = corpo.usuarios.map(function (item) { return String(item.id_usuario); });",
+                  "    pm.expect(ids).to.include(String(pm.collectionVariables.get('id_crianca')));",
+                  "    pm.expect(ids).to.include(String(pm.collectionVariables.get('id_idoso')));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/usuarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "usuarios"
+              ]
+            },
+            "description": "Devolve os usuários gravados. O teste confere se a criança e o idoso criados estão na lista.\n\n**Como chamar**\n\n`GET {{baseUrl}}/usuarios`\n\n**Resultado**\n\n```json\n{\n  \"status\": 200,\n  \"status_code\": 200,\n  \"message\": \"Requisição bem-sucedida.\",\n  \"usuarios\": [\n    {\n      \"id_usuario\": \"1\",\n      \"nome\": \"Criança de teste\",\n      \"cpf\": \"00000000000\",\n      \"data_nascimento\": \"2016-05-20\",\n      \"genero\": \"feminino\",\n      \"email\": \"crianca@teste.local\",\n      \"senha\": \"senha1234\",\n      \"telefone\": \"11911112222\",\n      \"id_tipo_usuario\": \"4\",\n      \"id_cuidador\": \"\",\n      \"id_endereco\": \"1\"\n    }\n  ]\n}\n```\n\nSe a tabela não tiver nenhum registro, a listagem responde 404:\n\n```json\n{\n  \"status\": 404,\n  \"status_code\": 404,\n  \"message\": \"Nenhum item encontrado.\"\n}\n```"
+          },
+          "response": []
+        },
+        {
+          "name": "Atualizar usuário idoso",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const corpo = pm.response.json();",
+                  "pm.test('Atualiza o registro e devolve 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(corpo.message).to.eql('Item atualizado com sucesso.');",
+                  "    pm.expect(corpo.status_code).to.eql(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Idoso de teste atualizado\",\n  \"email\": \"idoso@teste.local\",\n  \"senha\": \"senha1234\",\n  \"telefone\": \"11933334444\",\n  \"id_tipo_usuario\": {{id_tipo_idoso}},\n  \"cpf\": \"{{cpf_idoso}}\",\n  \"data_nascimento\": \"1950-01-15\",\n  \"genero\": \"masculino\",\n  \"id_endereco\": {{id_endereco}}\n}\n",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/usuarios/{{id_idoso}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "usuarios",
+                "{{id_idoso}}"
+              ]
+            },
+            "description": "Substitui o usuário idoso. O mesmo CPF é reenviado; a API aceita porque pertence a este id.\n\n**Como chamar**\n\n`PUT {{baseUrl}}/usuarios/{{id_idoso}}`\n\n**Corpo JSON**\n\n```json\n{\n  \"nome\": \"Idoso de teste atualizado\",\n  \"email\": \"idoso@teste.local\",\n  \"senha\": \"senha1234\",\n  \"telefone\": \"11933334444\",\n  \"id_tipo_usuario\": {{id_tipo_idoso}},\n  \"cpf\": \"{{cpf_idoso}}\",\n  \"data_nascimento\": \"1950-01-15\",\n  \"genero\": \"masculino\",\n  \"id_endereco\": {{id_endereco}}\n}\n```\n\n**Resultado**\n\n```json\n{\n  \"status\": 200,\n  \"status_code\": 200,\n  \"message\": \"Item atualizado com sucesso.\"\n}\n```\nO PUT substitui o registro inteiro. Envie de novo todos os campos que devem permanecer.\n\nA mesma rota vale para qualquer usuário: `PUT {{baseUrl}}/usuarios/{{id_crianca}}`."
+          },
+          "response": []
+        },
+        {
+          "name": "Buscar usuário idoso",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const corpo = pm.response.json();",
+                  "pm.test('Devolve o registro pedido', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(corpo.message).to.eql('Requisição bem-sucedida.');",
+                  "    pm.expect(corpo.status_code).to.eql(200);",
+                  "    pm.expect(String(corpo.usuario.id_usuario)).to.eql(String(pm.collectionVariables.get('id_idoso')));",
+                  "    pm.expect(corpo.usuario.nome).to.eql('Idoso de teste atualizado');",
+                  "    pm.expect(corpo.usuario.cpf).to.eql(pm.collectionVariables.get('cpf_idoso'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/usuarios/{{id_idoso}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "usuarios",
+                "{{id_idoso}}"
+              ]
+            },
+            "description": "Busca um usuário pelo id. Aqui o nome já é o da atualização.\n\n**Como chamar**\n\n`GET {{baseUrl}}/usuarios/{{id_idoso}}`\n\n**Resultado**\n\n```json\n{\n  \"status\": 200,\n  \"status_code\": 200,\n  \"message\": \"Requisição bem-sucedida.\",\n  \"usuario\": {\n    \"id_usuario\": \"2\",\n    \"nome\": \"Idoso de teste atualizado\",\n    \"email\": \"idoso@teste.local\",\n    \"id_tipo_usuario\": \"4\",\n    \"id_endereco\": \"1\"\n  }\n}\n```\n\nPara a criança, chame `GET {{baseUrl}}/usuarios/{{id_crianca}}`."
+          },
+          "response": []
+        }
+      ],
+      "description": "Rotas de `/usuarios`. Obrigatórios: nome, email, senha, telefone, id_tipo_usuario e cpf. O CPF é validado pelos dígitos verificadores e não pode repetir."
+    },
+    {
+      "name": "Vínculos usuário-instituição",
+      "item": [
+        {
+          "name": "Criar vínculo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const corpo = pm.response.json();",
+                  "if (pm.response.code === 201 && corpo.usuario_instituicao) {",
+                  "    pm.collectionVariables.set('id_usuario_instituicao', String(corpo.usuario_instituicao.id_usuario_instituicao));",
+                  "}",
+                  "pm.test('Cria o registro e devolve 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "    pm.expect(corpo.message).to.eql('Item criado com sucesso.');",
+                  "    pm.expect(corpo.status_code).to.eql(201);",
+                  "    pm.expect(String(corpo.usuario_instituicao.id_usuario_instituicao)).to.match(/^[1-9][0-9]*$/);",
+                  "    pm.expect(String(corpo.usuario_instituicao.id_usuario)).to.eql(String(pm.collectionVariables.get('id_idoso')));",
+                  "    pm.expect(String(corpo.usuario_instituicao.id_instituicao)).to.eql(String(pm.collectionVariables.get('id_instituicao')));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id_usuario\": {{id_idoso}},\n  \"id_instituicao\": {{id_instituicao}}\n}\n",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/usuarios-instituicoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "usuarios-instituicoes"
+              ]
+            },
+            "description": "Liga o usuário idoso à instituição de teste.\n\n**Como chamar**\n\n`POST {{baseUrl}}/usuarios-instituicoes`\n\n**Corpo JSON**\n\n```json\n{\n  \"id_usuario\": {{id_idoso}},\n  \"id_instituicao\": {{id_instituicao}}\n}\n```\n\n**Resultado**\n\n```json\n{\n  \"status\": 201,\n  \"status_code\": 201,\n  \"message\": \"Item criado com sucesso.\"\n}\n```\nO objeto criado vem junto, no campo indicado em cada rota. O id é numérico em texto, gerado pela API.\n\nO campo extra é `usuario_instituicao`. O id fica em `id_usuario_instituicao`.\n\nSem o cabeçalho `Content-Type: application/json`, a API responde 415. Com campo obrigatório vazio ou ausente, responde 400."
+          },
+          "response": []
+        },
+        {
+          "name": "Listar vínculos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const corpo = pm.response.json();",
+                  "pm.test('Lista os registros com 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(corpo.message).to.eql('Requisição bem-sucedida.');",
+                  "    pm.expect(corpo.status_code).to.eql(200);",
+                  "    pm.expect(corpo.usuarios_instituicoes).to.be.an('array').that.is.not.empty;",
+                  "    const ids = corpo.usuarios_instituicoes.map(function (item) { return String(item.id_usuario_instituicao); });",
+                  "    pm.expect(ids).to.include(String(pm.collectionVariables.get('id_usuario_instituicao')));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/usuarios-instituicoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "usuarios-instituicoes"
+              ]
+            },
+            "description": "Devolve os vínculos entre usuário e instituição.\n\n**Como chamar**\n\n`GET {{baseUrl}}/usuarios-instituicoes`\n\n**Resultado**\n\n```json\n{\n  \"status\": 200,\n  \"status_code\": 200,\n  \"message\": \"Requisição bem-sucedida.\",\n  \"usuarios_instituicoes\": [\n    {\n      \"id_usuario_instituicao\": \"1\",\n      \"id_usuario\": \"2\",\n      \"id_instituicao\": \"1\"\n    }\n  ]\n}\n```\n\nSe a tabela não tiver nenhum registro, a listagem responde 404:\n\n```json\n{\n  \"status\": 404,\n  \"status_code\": 404,\n  \"message\": \"Nenhum item encontrado.\"\n}\n```"
+          },
+          "response": []
+        },
+        {
+          "name": "Atualizar vínculo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const corpo = pm.response.json();",
+                  "pm.test('Atualiza o registro e devolve 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(corpo.message).to.eql('Item atualizado com sucesso.');",
+                  "    pm.expect(corpo.status_code).to.eql(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id_usuario\": {{id_idoso}},\n  \"id_instituicao\": {{id_instituicao}}\n}\n",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/usuarios-instituicoes/{{id_usuario_instituicao}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "usuarios-instituicoes",
+                "{{id_usuario_instituicao}}"
+              ]
+            },
+            "description": "Substitui o vínculo. Os dois ids são obrigatórios de novo, mesmo quando não mudam.\n\n**Como chamar**\n\n`PUT {{baseUrl}}/usuarios-instituicoes/{{id_usuario_instituicao}}`\n\n**Corpo JSON**\n\n```json\n{\n  \"id_usuario\": {{id_idoso}},\n  \"id_instituicao\": {{id_instituicao}}\n}\n```\n\n**Resultado**\n\n```json\n{\n  \"status\": 200,\n  \"status_code\": 200,\n  \"message\": \"Item atualizado com sucesso.\"\n}\n```\nO PUT substitui o registro inteiro. Envie de novo todos os campos que devem permanecer."
+          },
+          "response": []
+        },
+        {
+          "name": "Buscar vínculo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const corpo = pm.response.json();",
+                  "pm.test('Devolve o registro pedido', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(corpo.message).to.eql('Requisição bem-sucedida.');",
+                  "    pm.expect(corpo.status_code).to.eql(200);",
+                  "    pm.expect(String(corpo.usuario_instituicao.id_usuario_instituicao)).to.eql(String(pm.collectionVariables.get('id_usuario_instituicao')));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/usuarios-instituicoes/{{id_usuario_instituicao}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "usuarios-instituicoes",
+                "{{id_usuario_instituicao}}"
+              ]
+            },
+            "description": "Busca um vínculo pelo id.\n\n**Como chamar**\n\n`GET {{baseUrl}}/usuarios-instituicoes/{{id_usuario_instituicao}}`\n\n**Resultado**\n\n```json\n{\n  \"status\": 200,\n  \"status_code\": 200,\n  \"message\": \"Requisição bem-sucedida.\",\n  \"usuario_instituicao\": {\n    \"id_usuario_instituicao\": \"1\",\n    \"id_usuario\": \"2\",\n    \"id_instituicao\": \"1\"\n  }\n}\n```"
+          },
+          "response": []
+        }
+      ],
+      "description": "Rotas de `/usuarios-instituicoes`. Obrigatórios: id_usuario e id_instituicao."
+    },
+    {
+      "name": "Encontros",
+      "item": [
+        {
+          "name": "Criar encontro",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const corpo = pm.response.json();",
+                  "if (pm.response.code === 201 && corpo.encontro) {",
+                  "    pm.collectionVariables.set('id_encontro', String(corpo.encontro.id_encontro));",
+                  "}",
+                  "pm.test('Cria o registro e devolve 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "    pm.expect(corpo.message).to.eql('Item criado com sucesso.');",
+                  "    pm.expect(corpo.status_code).to.eql(201);",
+                  "    pm.expect(String(corpo.encontro.id_encontro)).to.match(/^[1-9][0-9]*$/);",
+                  "    pm.expect(corpo.encontro.status).to.eql('agendado');",
+                  "    pm.expect(corpo.encontro.data_encontro).to.eql('2026-11-29');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id_crianca\": {{id_crianca}},\n  \"id_idoso\": {{id_idoso}},\n  \"id_instituicao\": {{id_instituicao}},\n  \"data_encontro\": \"2026-11-29\",\n  \"status\": \"agendado\"\n}\n",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/encontros",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "encontros"
+              ]
+            },
+            "description": "Marca um encontro entre a criança, o idoso e a instituição criados acima.\n\n**Como chamar**\n\n`POST {{baseUrl}}/encontros`\n\n**Corpo JSON**\n\n```json\n{\n  \"id_crianca\": {{id_crianca}},\n  \"id_idoso\": {{id_idoso}},\n  \"id_instituicao\": {{id_instituicao}},\n  \"data_encontro\": \"2026-11-29\",\n  \"status\": \"agendado\"\n}\n```\n\n**Resultado**\n\n```json\n{\n  \"status\": 201,\n  \"status_code\": 201,\n  \"message\": \"Item criado com sucesso.\"\n}\n```\nO objeto criado vem junto, no campo indicado em cada rota. O id é numérico em texto, gerado pela API.\n\nO campo extra é `encontro`. O id fica em `id_encontro`.\n\nSem o cabeçalho `Content-Type: application/json`, a API responde 415. Com campo obrigatório vazio ou ausente, responde 400."
+          },
+          "response": []
+        },
+        {
+          "name": "Listar encontros",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const corpo = pm.response.json();",
+                  "pm.test('Lista os registros com 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(corpo.message).to.eql('Requisição bem-sucedida.');",
+                  "    pm.expect(corpo.status_code).to.eql(200);",
+                  "    pm.expect(corpo.encontros).to.be.an('array').that.is.not.empty;",
+                  "    const ids = corpo.encontros.map(function (item) { return String(item.id_encontro); });",
+                  "    pm.expect(ids).to.include(String(pm.collectionVariables.get('id_encontro')));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/encontros",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "encontros"
+              ]
+            },
+            "description": "Devolve os encontros gravados.\n\n**Como chamar**\n\n`GET {{baseUrl}}/encontros`\n\n**Resultado**\n\n```json\n{\n  \"status\": 200,\n  \"status_code\": 200,\n  \"message\": \"Requisição bem-sucedida.\",\n  \"encontros\": [\n    {\n      \"id_encontro\": \"1\",\n      \"id_crianca\": \"1\",\n      \"id_idoso\": \"2\",\n      \"id_instituicao\": \"1\",\n      \"data_encontro\": \"2026-11-29\",\n      \"status\": \"agendado\"\n    }\n  ]\n}\n```\n\nSe a tabela não tiver nenhum registro, a listagem responde 404:\n\n```json\n{\n  \"status\": 404,\n  \"status_code\": 404,\n  \"message\": \"Nenhum item encontrado.\"\n}\n```"
+          },
+          "response": []
+        },
+        {
+          "name": "Atualizar encontro",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const corpo = pm.response.json();",
+                  "pm.test('Atualiza o registro e devolve 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(corpo.message).to.eql('Item atualizado com sucesso.');",
+                  "    pm.expect(corpo.status_code).to.eql(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id_crianca\": {{id_crianca}},\n  \"id_idoso\": {{id_idoso}},\n  \"id_instituicao\": {{id_instituicao}},\n  \"data_encontro\": \"2026-12-01\",\n  \"status\": \"realizado\"\n}\n",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/encontros/{{id_encontro}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "encontros",
+                "{{id_encontro}}"
+              ]
+            },
+            "description": "Substitui o encontro e muda a data e o status. Os três ids continuam obrigatórios.\n\n**Como chamar**\n\n`PUT {{baseUrl}}/encontros/{{id_encontro}}`\n\n**Corpo JSON**\n\n```json\n{\n  \"id_crianca\": {{id_crianca}},\n  \"id_idoso\": {{id_idoso}},\n  \"id_instituicao\": {{id_instituicao}},\n  \"data_encontro\": \"2026-12-01\",\n  \"status\": \"realizado\"\n}\n```\n\n**Resultado**\n\n```json\n{\n  \"status\": 200,\n  \"status_code\": 200,\n  \"message\": \"Item atualizado com sucesso.\"\n}\n```\nO PUT substitui o registro inteiro. Envie de novo todos os campos que devem permanecer."
+          },
+          "response": []
+        },
+        {
+          "name": "Buscar encontro",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const corpo = pm.response.json();",
+                  "pm.test('Devolve o registro pedido', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(corpo.message).to.eql('Requisição bem-sucedida.');",
+                  "    pm.expect(corpo.status_code).to.eql(200);",
+                  "    pm.expect(String(corpo.encontro.id_encontro)).to.eql(String(pm.collectionVariables.get('id_encontro')));",
+                  "    pm.expect(corpo.encontro.status).to.eql('realizado');",
+                  "    pm.expect(corpo.encontro.data_encontro).to.eql('2026-12-01');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/encontros/{{id_encontro}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "encontros",
+                "{{id_encontro}}"
+              ]
+            },
+            "description": "Busca o encontro pelo id e confere o status novo.\n\n**Como chamar**\n\n`GET {{baseUrl}}/encontros/{{id_encontro}}`\n\n**Resultado**\n\n```json\n{\n  \"status\": 200,\n  \"status_code\": 200,\n  \"message\": \"Requisição bem-sucedida.\",\n  \"encontro\": {\n    \"id_encontro\": \"1\",\n    \"id_crianca\": \"1\",\n    \"id_idoso\": \"2\",\n    \"id_instituicao\": \"1\",\n    \"data_encontro\": \"2026-12-01\",\n    \"status\": \"realizado\"\n  }\n}\n```"
+          },
+          "response": []
+        }
+      ],
+      "description": "Rotas de `/encontros`. Obrigatórios: id_crianca, id_idoso e id_instituicao. Data e status são opcionais e entram no registro."
+    },
+    {
+      "name": "Encontros de cuidadores",
+      "item": [
+        {
+          "name": "Criar encontro de cuidador",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const corpo = pm.response.json();",
+                  "if (pm.response.code === 201 && corpo.encontro_cuidador) {",
+                  "    pm.collectionVariables.set('id_encontro_cuidador', String(corpo.encontro_cuidador.id_encontro_cuidador));",
+                  "}",
+                  "pm.test('Cria o registro e devolve 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "    pm.expect(corpo.message).to.eql('Item criado com sucesso.');",
+                  "    pm.expect(corpo.status_code).to.eql(201);",
+                  "    pm.expect(String(corpo.encontro_cuidador.id_encontro_cuidador)).to.match(/^[1-9][0-9]*$/);",
+                  "    pm.expect(String(corpo.encontro_cuidador.id_encontro)).to.eql(String(pm.collectionVariables.get('id_encontro')));",
+                  "    pm.expect(String(corpo.encontro_cuidador.id_usuario)).to.eql(String(pm.collectionVariables.get('id_idoso')));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id_encontro\": {{id_encontro}},\n  \"id_usuario\": {{id_idoso}}\n}\n",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/encontros-cuidadores",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "encontros-cuidadores"
+              ]
+            },
+            "description": "Vincula o usuário idoso como cuidador do encontro.\n\n**Como chamar**\n\n`POST {{baseUrl}}/encontros-cuidadores`\n\n**Corpo JSON**\n\n```json\n{\n  \"id_encontro\": {{id_encontro}},\n  \"id_usuario\": {{id_idoso}}\n}\n```\n\n**Resultado**\n\n```json\n{\n  \"status\": 201,\n  \"status_code\": 201,\n  \"message\": \"Item criado com sucesso.\"\n}\n```\nO objeto criado vem junto, no campo indicado em cada rota. O id é numérico em texto, gerado pela API.\n\nO campo extra é `encontro_cuidador`. O id fica em `id_encontro_cuidador`.\n\nSem o cabeçalho `Content-Type: application/json`, a API responde 415. Com campo obrigatório vazio ou ausente, responde 400."
+          },
+          "response": []
+        },
+        {
+          "name": "Listar encontros de cuidadores",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const corpo = pm.response.json();",
+                  "pm.test('Lista os registros com 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(corpo.message).to.eql('Requisição bem-sucedida.');",
+                  "    pm.expect(corpo.status_code).to.eql(200);",
+                  "    pm.expect(corpo.encontros_cuidadores).to.be.an('array').that.is.not.empty;",
+                  "    const ids = corpo.encontros_cuidadores.map(function (item) { return String(item.id_encontro_cuidador); });",
+                  "    pm.expect(ids).to.include(String(pm.collectionVariables.get('id_encontro_cuidador')));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/encontros-cuidadores",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "encontros-cuidadores"
+              ]
+            },
+            "description": "Devolve os vínculos entre encontro e cuidador.\n\n**Como chamar**\n\n`GET {{baseUrl}}/encontros-cuidadores`\n\n**Resultado**\n\n```json\n{\n  \"status\": 200,\n  \"status_code\": 200,\n  \"message\": \"Requisição bem-sucedida.\",\n  \"encontros_cuidadores\": [\n    {\n      \"id_encontro_cuidador\": \"1\",\n      \"id_encontro\": \"1\",\n      \"id_usuario\": \"2\"\n    }\n  ]\n}\n```\n\nSe a tabela não tiver nenhum registro, a listagem responde 404:\n\n```json\n{\n  \"status\": 404,\n  \"status_code\": 404,\n  \"message\": \"Nenhum item encontrado.\"\n}\n```"
+          },
+          "response": []
+        },
+        {
+          "name": "Atualizar encontro de cuidador",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const corpo = pm.response.json();",
+                  "pm.test('Atualiza o registro e devolve 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(corpo.message).to.eql('Item atualizado com sucesso.');",
+                  "    pm.expect(corpo.status_code).to.eql(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id_encontro\": {{id_encontro}},\n  \"id_usuario\": {{id_idoso}}\n}\n",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/encontros-cuidadores/{{id_encontro_cuidador}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "encontros-cuidadores",
+                "{{id_encontro_cuidador}}"
+              ]
+            },
+            "description": "Substitui o vínculo. Os dois ids são obrigatórios de novo.\n\n**Como chamar**\n\n`PUT {{baseUrl}}/encontros-cuidadores/{{id_encontro_cuidador}}`\n\n**Corpo JSON**\n\n```json\n{\n  \"id_encontro\": {{id_encontro}},\n  \"id_usuario\": {{id_idoso}}\n}\n```\n\n**Resultado**\n\n```json\n{\n  \"status\": 200,\n  \"status_code\": 200,\n  \"message\": \"Item atualizado com sucesso.\"\n}\n```\nO PUT substitui o registro inteiro. Envie de novo todos os campos que devem permanecer."
+          },
+          "response": []
+        },
+        {
+          "name": "Buscar encontro de cuidador",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const corpo = pm.response.json();",
+                  "pm.test('Devolve o registro pedido', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(corpo.message).to.eql('Requisição bem-sucedida.');",
+                  "    pm.expect(corpo.status_code).to.eql(200);",
+                  "    pm.expect(String(corpo.encontro_cuidador.id_encontro_cuidador)).to.eql(String(pm.collectionVariables.get('id_encontro_cuidador')));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/encontros-cuidadores/{{id_encontro_cuidador}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "encontros-cuidadores",
+                "{{id_encontro_cuidador}}"
+              ]
+            },
+            "description": "Busca o vínculo do cuidador pelo id.\n\n**Como chamar**\n\n`GET {{baseUrl}}/encontros-cuidadores/{{id_encontro_cuidador}}`\n\n**Resultado**\n\n```json\n{\n  \"status\": 200,\n  \"status_code\": 200,\n  \"message\": \"Requisição bem-sucedida.\",\n  \"encontro_cuidador\": {\n    \"id_encontro_cuidador\": \"1\",\n    \"id_encontro\": \"1\",\n    \"id_usuario\": \"2\"\n  }\n}\n```"
+          },
+          "response": []
+        }
+      ],
+      "description": "Rotas de `/encontros-cuidadores`. Obrigatórios: id_encontro e id_usuario."
+    },
+    {
+      "name": "Conexões na instituição",
+      "item": [
+        {
+          "name": "Vincular criança à instituição",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const corpo = pm.response.json();",
+                  "if (pm.response.code === 201 && corpo.usuario_instituicao) {",
+                  "    pm.collectionVariables.set('id_vinculo_crianca', String(corpo.usuario_instituicao.id_usuario_instituicao));",
+                  "}",
+                  "pm.test('Vincula a criança à instituição', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "    pm.expect(corpo.message).to.eql('Item criado com sucesso.');",
+                  "    pm.expect(String(corpo.usuario_instituicao.id_usuario)).to.eql(String(pm.collectionVariables.get('id_crianca')));",
+                  "    pm.expect(String(corpo.usuario_instituicao.id_instituicao)).to.eql(String(pm.collectionVariables.get('id_instituicao')));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id_usuario\": {{id_crianca}},\n  \"id_instituicao\": {{id_instituicao}}\n}\n",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/usuarios-instituicoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "usuarios-instituicoes"
+              ]
+            },
+            "description": "Coloca a criança na mesma instituição do idoso criado nesta collection. Sem esse vínculo, a consulta seguinte não encontra ninguém.\n\n**Como chamar**\n\n`POST {{baseUrl}}/usuarios-instituicoes`\n\n**Corpo JSON**\n\n```json\n{\n  \"id_usuario\": {{id_crianca}},\n  \"id_instituicao\": {{id_instituicao}}\n}\n```\n\n**Resultado**\n\n```json\n{\n  \"status\": 201,\n  \"status_code\": 201,\n  \"message\": \"Item criado com sucesso.\",\n  \"usuario_instituicao\": {\n    \"id_usuario_instituicao\": \"2\",\n    \"id_usuario\": \"1\",\n    \"id_instituicao\": \"1\"\n  }\n}\n```\n\nO id fica em `id_vinculo_crianca`."
+          },
+          "response": []
+        },
+        {
+          "name": "Listar idosos da mesma instituição",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const corpo = pm.response.json();",
+                  "pm.test('Mostra só idosos da mesma instituição', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(corpo.message).to.eql('Requisição bem-sucedida.');",
+                  "    pm.expect(corpo.idosos).to.be.an('array').that.is.not.empty;",
+                  "    const ids = corpo.idosos.map(function (item) { return String(item.id_usuario); });",
+                  "    pm.expect(ids).to.include(String(pm.collectionVariables.get('id_idoso')));",
+                  "    pm.expect(ids).to.not.include(String(pm.collectionVariables.get('id_crianca')));",
+                  "    const idoso = corpo.idosos.find(function (item) {",
+                  "        return String(item.id_usuario) === String(pm.collectionVariables.get('id_idoso'));",
+                  "    });",
+                  "    pm.expect(idoso.instituicoes.map(String)).to.include(String(pm.collectionVariables.get('id_instituicao')));",
+                  "    pm.expect(idoso).to.not.have.property('senha');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/usuarios/{{id_crianca}}/idosos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "usuarios",
+                "{{id_crianca}}",
+                "idosos"
+              ]
+            },
+            "description": "Mostra os idosos com quem a criança pode se conectar. Só entram idosos que compartilham ao menos uma instituição com ela.\n\n**Como chamar**\n\n`GET {{baseUrl}}/usuarios/{{id_crianca}}/idosos`\n\nO id na URL é o da criança.\n\n**Resultado**\n\n```json\n{\n  \"status\": 200,\n  \"status_code\": 200,\n  \"message\": \"Requisição bem-sucedida.\",\n  \"idosos\": [\n    {\n      \"id_usuario\": \"2\",\n      \"nome\": \"Idoso de teste atualizado\",\n      \"id_tipo_usuario\": \"2\",\n      \"instituicoes\": [\"1\"]\n    }\n  ]\n}\n```\n\n`instituicoes` lista os ids em comum. A senha não vem nesta resposta.\n\nSe a criança não divide instituição com nenhum idoso, a API responde 404, com a mensagem \"Nenhum item encontrado.\".\nSe o id não for de uma criança, responde 400, com a mensagem \"O usuário informado não é uma criança.\""
+          },
+          "response": []
+        }
+      ],
+      "description": "Consulta os idosos que uma criança pode encontrar porque estão na mesma instituição. Rode depois de criar a criança, o idoso e a instituição."
+    },
+    {
+      "name": "Exclusões",
+      "item": [
+        {
+          "name": "Excluir encontro de cuidador",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const corpo = pm.response.json();",
+                  "pm.test('Exclui o registro de teste', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(corpo.message).to.eql('Item excluído com sucesso.');",
+                  "    pm.expect(corpo.status_code).to.eql(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/encontros-cuidadores/{{id_encontro_cuidador}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "encontros-cuidadores",
+                "{{id_encontro_cuidador}}"
+              ]
+            },
+            "description": "Remove o vínculo do cuidador com o encontro.\n\n**Como chamar**\n\n`DELETE {{baseUrl}}/encontros-cuidadores/{{id_encontro_cuidador}}`\n\n**Resultado**\n\n```json\n{\n  \"status\": 200,\n  \"status_code\": 200,\n  \"message\": \"Item excluído com sucesso.\"\n}\n```\nUma consulta seguinte pelo mesmo id responde 404, com a mensagem \"Nenhum item encontrado.\".\n\nNão envia corpo."
+          },
+          "response": []
+        },
+        {
+          "name": "Excluir encontro",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const corpo = pm.response.json();",
+                  "pm.test('Exclui o registro de teste', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(corpo.message).to.eql('Item excluído com sucesso.');",
+                  "    pm.expect(corpo.status_code).to.eql(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/encontros/{{id_encontro}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "encontros",
+                "{{id_encontro}}"
+              ]
+            },
+            "description": "Remove o encontro de teste.\n\n**Como chamar**\n\n`DELETE {{baseUrl}}/encontros/{{id_encontro}}`\n\n**Resultado**\n\n```json\n{\n  \"status\": 200,\n  \"status_code\": 200,\n  \"message\": \"Item excluído com sucesso.\"\n}\n```\nUma consulta seguinte pelo mesmo id responde 404, com a mensagem \"Nenhum item encontrado.\".\n\nNão envia corpo."
+          },
+          "response": []
+        },
+        {
+          "name": "Excluir vínculo da criança",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const corpo = pm.response.json();",
+                  "pm.test('Exclui o registro de teste', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(corpo.message).to.eql('Item excluído com sucesso.');",
+                  "    pm.expect(corpo.status_code).to.eql(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/usuarios-instituicoes/{{id_vinculo_crianca}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "usuarios-instituicoes",
+                "{{id_vinculo_crianca}}"
+              ]
+            },
+            "description": "Remove o vínculo da criança com a instituição, criado para a consulta de idosos disponíveis.\n\n**Como chamar**\n\n`DELETE {{baseUrl}}/usuarios-instituicoes/{{id_vinculo_crianca}}`\n\n**Resultado**\n\n```json\n{\n  \"status\": 200,\n  \"status_code\": 200,\n  \"message\": \"Item excluído com sucesso.\"\n}\n```\n\nNão envia corpo."
+          },
+          "response": []
+        },
+        {
+          "name": "Excluir vínculo usuário-instituição",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const corpo = pm.response.json();",
+                  "pm.test('Exclui o registro de teste', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(corpo.message).to.eql('Item excluído com sucesso.');",
+                  "    pm.expect(corpo.status_code).to.eql(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/usuarios-instituicoes/{{id_usuario_instituicao}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "usuarios-instituicoes",
+                "{{id_usuario_instituicao}}"
+              ]
+            },
+            "description": "Remove o vínculo entre o usuário e a instituição.\n\n**Como chamar**\n\n`DELETE {{baseUrl}}/usuarios-instituicoes/{{id_usuario_instituicao}}`\n\n**Resultado**\n\n```json\n{\n  \"status\": 200,\n  \"status_code\": 200,\n  \"message\": \"Item excluído com sucesso.\"\n}\n```\nUma consulta seguinte pelo mesmo id responde 404, com a mensagem \"Nenhum item encontrado.\".\n\nNão envia corpo."
+          },
+          "response": []
+        },
+        {
+          "name": "Excluir usuário idoso",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const corpo = pm.response.json();",
+                  "pm.test('Exclui o registro de teste', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(corpo.message).to.eql('Item excluído com sucesso.');",
+                  "    pm.expect(corpo.status_code).to.eql(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/usuarios/{{id_idoso}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "usuarios",
+                "{{id_idoso}}"
+              ]
+            },
+            "description": "Remove o usuário idoso. A mesma rota exclui qualquer usuário.\n\n**Como chamar**\n\n`DELETE {{baseUrl}}/usuarios/{{id_idoso}}`\n\n**Resultado**\n\n```json\n{\n  \"status\": 200,\n  \"status_code\": 200,\n  \"message\": \"Item excluído com sucesso.\"\n}\n```\nUma consulta seguinte pelo mesmo id responde 404, com a mensagem \"Nenhum item encontrado.\".\n\nNão envia corpo."
+          },
+          "response": []
+        },
+        {
+          "name": "Excluir usuário criança",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const corpo = pm.response.json();",
+                  "pm.test('Exclui o registro de teste', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(corpo.message).to.eql('Item excluído com sucesso.');",
+                  "    pm.expect(corpo.status_code).to.eql(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/usuarios/{{id_crianca}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "usuarios",
+                "{{id_crianca}}"
+              ]
+            },
+            "description": "Remove o usuário criança.\n\n**Como chamar**\n\n`DELETE {{baseUrl}}/usuarios/{{id_crianca}}`\n\n**Resultado**\n\n```json\n{\n  \"status\": 200,\n  \"status_code\": 200,\n  \"message\": \"Item excluído com sucesso.\"\n}\n```\nUma consulta seguinte pelo mesmo id responde 404, com a mensagem \"Nenhum item encontrado.\".\n\nNão envia corpo."
+          },
+          "response": []
+        },
+        {
+          "name": "Excluir instituição",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const corpo = pm.response.json();",
+                  "pm.test('Exclui o registro de teste', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(corpo.message).to.eql('Item excluído com sucesso.');",
+                  "    pm.expect(corpo.status_code).to.eql(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/instituicoes/{{id_instituicao}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "instituicoes",
+                "{{id_instituicao}}"
+              ]
+            },
+            "description": "Remove a instituição de teste.\n\n**Como chamar**\n\n`DELETE {{baseUrl}}/instituicoes/{{id_instituicao}}`\n\n**Resultado**\n\n```json\n{\n  \"status\": 200,\n  \"status_code\": 200,\n  \"message\": \"Item excluído com sucesso.\"\n}\n```\nUma consulta seguinte pelo mesmo id responde 404, com a mensagem \"Nenhum item encontrado.\".\n\nNão envia corpo."
+          },
+          "response": []
+        },
+        {
+          "name": "Excluir endereço",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const corpo = pm.response.json();",
+                  "pm.test('Exclui o registro de teste', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(corpo.message).to.eql('Item excluído com sucesso.');",
+                  "    pm.expect(corpo.status_code).to.eql(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/enderecos/{{id_endereco}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "enderecos",
+                "{{id_endereco}}"
+              ]
+            },
+            "description": "Remove o endereço de teste.\n\n**Como chamar**\n\n`DELETE {{baseUrl}}/enderecos/{{id_endereco}}`\n\n**Resultado**\n\n```json\n{\n  \"status\": 200,\n  \"status_code\": 200,\n  \"message\": \"Item excluído com sucesso.\"\n}\n```\nUma consulta seguinte pelo mesmo id responde 404, com a mensagem \"Nenhum item encontrado.\".\n\nNão envia corpo."
+          },
+          "response": []
+        },
+        {
+          "name": "Excluir tipo de usuário",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const corpo = pm.response.json();",
+                  "pm.test('Exclui o registro de teste', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(corpo.message).to.eql('Item excluído com sucesso.');",
+                  "    pm.expect(corpo.status_code).to.eql(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tipos-usuario/{{id_tipo_usuario}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tipos-usuario",
+                "{{id_tipo_usuario}}"
+              ]
+            },
+            "description": "Remove só o tipo criado nesta collection. Os tipos que já existiam na base (crianca, idoso, cuidador) não são apagados.\n\n**Como chamar**\n\n`DELETE {{baseUrl}}/tipos-usuario/{{id_tipo_usuario}}`\n\n**Resultado**\n\n```json\n{\n  \"status\": 200,\n  \"status_code\": 200,\n  \"message\": \"Item excluído com sucesso.\"\n}\n```\nUma consulta seguinte pelo mesmo id responde 404, com a mensagem \"Nenhum item encontrado.\".\n\nNão envia corpo."
+          },
+          "response": []
+        }
+      ],
+      "description": "DELETE de cada recurso. Esta pasta fica por último: a collection inteira cria, lista, atualiza e busca antes de apagar os dados de teste. A ordem respeita quem depende de quem."
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000/v1",
+      "description": "Começo da URL. Localhost para testar agora. Na nuvem, troque para a URL publicada, sem barra no final."
+    },
+    {
+      "key": "id_tipo_usuario",
+      "value": "",
+      "description": "Preenchido por Criar tipo de usuário."
+    },
+    {
+      "key": "id_tipo_crianca",
+      "value": "",
+      "description": "Id do tipo crianca, lido na listagem de tipos."
+    },
+    {
+      "key": "id_tipo_idoso",
+      "value": "",
+      "description": "Id do tipo idoso, lido na listagem de tipos."
+    },
+    {
+      "key": "id_endereco",
+      "value": "",
+      "description": "Preenchido por Criar endereço."
+    },
+    {
+      "key": "id_instituicao",
+      "value": "",
+      "description": "Preenchido por Criar instituição."
+    },
+    {
+      "key": "id_crianca",
+      "value": "",
+      "description": "Preenchido por Criar usuário criança."
+    },
+    {
+      "key": "id_idoso",
+      "value": "",
+      "description": "Preenchido por Criar usuário idoso."
+    },
+    {
+      "key": "cpf_crianca",
+      "value": "",
+      "description": "CPF válido gerado antes de criar a criança."
+    },
+    {
+      "key": "cpf_idoso",
+      "value": "",
+      "description": "CPF válido gerado antes de criar o idoso."
+    },
+    {
+      "key": "id_usuario_instituicao",
+      "value": "",
+      "description": "Preenchido por Criar vínculo."
+    },
+    {
+      "key": "id_encontro",
+      "value": "",
+      "description": "Preenchido por Criar encontro."
+    },
+    {
+      "key": "id_encontro_cuidador",
+      "value": "",
+      "description": "Preenchido por Criar encontro de cuidador."
+    },
+    {
+      "key": "id_vinculo_crianca",
+      "value": "",
+      "description": "Preenchido por Vincular criança à instituição."
+    }
+  ]
+}
